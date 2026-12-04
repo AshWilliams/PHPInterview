@@ -1,0 +1,6 @@
+FROM mariadb:11.4
+
+# Esquema + 3 tareas de prueba (solo se ejecutan con el volumen de datos vacio)
+COPY db/init/ /docker-entrypoint-initdb.d/
+
+EXPOSE 3306

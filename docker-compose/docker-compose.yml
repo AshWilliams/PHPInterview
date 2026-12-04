@@ -1,0 +1,55 @@
+name: todo-api
+
+services:
+  db:
+    build:
+      context: ..
+      dockerfile: Dockerfile.db
+    image: todo-db:1.0.0
+    container_name: todo-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - todo-net
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile.app
+    image: todo-app:1.0.0
+    container_name: todo-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: TodoAPI
+      APP_KEY: ${APP_KEY}
+      APP_URL: http://localhost:${APP_PORT}
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${APP_PORT}:80"
+    networks:
+      - todo-net
+
+volumes:
+  db_data:
+
+networks:
+  todo-net:
